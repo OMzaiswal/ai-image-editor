@@ -1,11 +1,15 @@
 import { useEffect, useRef, useState } from 'react';
 import './App.css'
+import axios from 'axios';
+
+const baseUrl = import.meta.env.VITE_API_BASE_URL
 
 function App() {
   const [originalImage, setOriginalImage] = useState<File | null>(null);
   const [previewUrl, setPreviewUrl] = useState<string | null>(null);
   const [prompt, setPrompt] = useState<string>('');
   const [generatedImage, setGeneratedImage] = useState<File | null>(null);  
+  const [loading, setLoading] = useState(false);
 
   const imageRef = useRef<HTMLInputElement | null>(null);  
 
@@ -26,9 +30,29 @@ function App() {
       setOriginalImage(file);
     }
   };
-  const handleGenerate = () => {
-    if (originalImage && prompt) {
-      setGeneratedImage(originalImage);
+  const handleGenerate = async () => {
+    try {
+      setLoading(true);
+      setGeneratedImage(null);
+      if (!originalImage || !prompt) {
+        alert('Image and Propmt are required')
+        return;
+      }
+      const formData = new FormData();
+      formData.append('image', originalImage);
+      formData.append('prompt', prompt)
+      const resp = await axios.post(baseUrl, 
+        formData,
+        { headers: { "Content-Type": 'multipart/form-data' }}
+      )
+      if (resp.data.editedImage) {
+        setGeneratedImage(resp.data.editedImage);
+      }
+      
+    } catch (err: any) {
+
+    } finally {
+      setLoading(false)
     }
   };
   return (
@@ -49,9 +73,17 @@ function App() {
           onChange={(e) => setPrompt(e.target.value)}
         ></textarea>
         <button
-        className="bg-blue-500 text-white rounded-md p-2"
+        className={` text-white rounded-md px-4 py-2 ${loading ? 'bg-blue-400 cursor-not-allowed opacity-80' : 'bg-blue-500 hover:bg-blue-700'}`}
         onClick={handleGenerate}
-        >Generate</button>
+        disabled={loading}
+        >
+          { loading ? 
+            <p>Generating...</p> 
+            : 
+            <p>Generate</p>
+          }
+        </button>
+        { loading && <i className='text-lg text-gray-600'>Please wait... It would take some time to generate your desired image.</i> }
       </div>
       <div className="flex items-center justify-center gap-8 w-full">
         <div>
