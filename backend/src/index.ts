@@ -2,11 +2,18 @@ import express from 'express';
 import multer from 'multer';
 import OpenAI, { toFile } from 'openai';
 import "dotenv/config";
+import cors from 'cors';
 
-const port = process.env.PORT || 3000;
+
 const app = express();
+const port = process.env.PORT || 3000;
+const FRONTEND_URL = process.env.CLIENT_URL
 
 app.use(express.json());
+app.use(cors({
+    origin: FRONTEND_URL,
+    credentials: true
+}))
 
 const upload = multer({
     storage: multer.memoryStorage()
@@ -30,7 +37,7 @@ app.post('/', upload.single('image'), async (req, res) => {
             model: 'gpt-image-1-mini',
             image: await toFile(image.buffer, 'input.png', { type: image.mimetype }),
             prompt,
-            // size: "1024x1024"
+            size: "1024x1024"
         })
         if (resopnse.data && resopnse.data[0]) {
             res.json({ 
